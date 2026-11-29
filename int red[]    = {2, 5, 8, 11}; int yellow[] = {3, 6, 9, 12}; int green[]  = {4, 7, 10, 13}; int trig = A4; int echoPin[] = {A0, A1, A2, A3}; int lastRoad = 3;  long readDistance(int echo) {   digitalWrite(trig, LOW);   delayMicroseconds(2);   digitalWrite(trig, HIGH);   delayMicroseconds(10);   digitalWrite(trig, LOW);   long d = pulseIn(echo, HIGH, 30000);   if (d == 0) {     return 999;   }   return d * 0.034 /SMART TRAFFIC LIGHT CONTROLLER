@@ -1,0 +1,106 @@
+int red[]    = {2, 5, 8, 11};
+int yellow[] = {3, 6, 9, 12};
+int green[]  = {4, 7, 10, 13};
+int trig = A4;
+int echoPin[] = {A0, A1, A2, A3};
+int lastRoad = 3;
+
+long readDistance(int echo) {
+  digitalWrite(trig, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trig, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+  long d = pulseIn(echo, HIGH, 30000);
+  if (d == 0) {
+    return 999;
+  }
+  return d * 0.034 / 2;
+}
+
+bool vehicleAt(int road) {
+  return readDistance(echoPin[road]) < 100;
+}
+
+bool anyVehicle() {
+  for (int i = 0; i < 4; i++) {
+    if (vehicleAt(i)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool otherWaiting(int road) {
+  for (int i = 0; i < 4; i++) {
+    if (i != road && vehicleAt(i)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void allRed() {
+  for (int i = 0; i < 4; i++) {
+    digitalWrite(red[i], HIGH);
+    digitalWrite(yellow[i], LOW);
+    digitalWrite(green[i], LOW);
+  }
+}
+
+void showGreen(int road) {
+  allRed();
+  digitalWrite(red[road], LOW);
+  digitalWrite(green[road], HIGH);
+}
+
+void showYellow(int road) {
+  digitalWrite(green[road], LOW);
+  digitalWrite(yellow[road], HIGH);
+  delay(2000);
+  digitalWrite(yellow[road], LOW);
+  digitalWrite(red[road], HIGH);
+}
+
+void serveRoad(int road) {
+  showGreen(road);
+  delay(5000);
+  while (vehicleAt(road) && !otherWaiting(road)) {
+    delay(500);
+  }
+  showYellow(road);
+}
+
+void normalCycle() {
+  for (int road = 0; road < 4; road++) {
+    showGreen(road);
+    delay(3000);
+    showYellow(road);
+    if (anyVehicle()) {
+      return;
+    }
+  }
+}
+
+void setup() {
+  pinMode(trig, OUTPUT);
+  for (int i = 0; i < 4; i++) {
+    pinMode(red[i], OUTPUT);
+    pinMode(yellow[i], OUTPUT);
+    pinMode(green[i], OUTPUT);
+    pinMode(echoPin[i], INPUT);
+  }
+  allRed();
+}
+
+void loop() {
+  for (int k = 1; k <= 4; k++) {
+    int road = (lastRoad + k) % 4;
+    if (vehicleAt(road)) {
+      serveRoad(road);
+      lastRoad = road;
+      return;
+    }
+  }
+  normalCycle();
+}
